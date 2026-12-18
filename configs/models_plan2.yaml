@@ -1,0 +1,18 @@
+# Plan 2: methods paper, mid tier. The open-weights model is the same as Plan 1's.
+models:
+  - provider: anthropic
+    name: Claude Sonnet 5.5
+    inspect_model: anthropic/<pin at freeze>
+    reasoning: <pin at freeze>
+  - provider: openai
+    name: GPT-6.1 Sol
+    inspect_model: openai/<pin at freeze>
+    reasoning: <pin at freeze>
+  - provider: google
+    name: Gemini 3.1 Pro
+    inspect_model: google/<pin at freeze>
+    reasoning: <pin at freeze>
+  - provider: open-weights
+    name: <choose; Qwen3.5 class>
+    inspect_model: <pin at freeze>
+    reasoning: <pin at freeze>

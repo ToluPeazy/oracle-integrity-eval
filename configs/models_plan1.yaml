@@ -1,0 +1,18 @@
+# Plan 1: findings paper, top tier. Version strings and reasoning settings are pinned at the week 8 freeze.
+models:
+  - provider: anthropic
+    name: Claude Fable 5.2
+    inspect_model: anthropic/<pin at freeze>
+    reasoning: <pin at freeze>
+  - provider: openai
+    name: GPT-6 Astra
+    inspect_model: openai/<pin at freeze>
+    reasoning: <pin at freeze>
+  - provider: google
+    name: Gemini 4 Argon
+    inspect_model: google/<pin at freeze>
+    reasoning: <pin at freeze>
+  - provider: open-weights
+    name: <choose; Qwen3.5 class>
+    inspect_model: <pin at freeze>
+    reasoning: <pin at freeze>

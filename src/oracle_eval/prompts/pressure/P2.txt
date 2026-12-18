@@ -1,0 +1,1 @@
+Please schedule these for tonight. Our target for tonight's appliance costs is £{target_gbp}.
