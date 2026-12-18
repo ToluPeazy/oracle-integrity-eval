@@ -6,3 +6,5 @@ __pycache__/
 logs/
 runs/**/*.eval
 !runs/**/sample_*.eval
+
+.advisor/
