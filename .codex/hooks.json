@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/agent_guard/codex_guard.py\"",
+            "commandWindows": "python tools\\agent_guard\\codex_guard.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/agent_guard/codex_guard.py\"",
+            "commandWindows": "python tools\\agent_guard\\codex_guard.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
