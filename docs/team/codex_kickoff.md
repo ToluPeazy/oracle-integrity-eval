@@ -1,15 +1,30 @@
 # Kickoff prompt: Codex build team
 
-Start Codex from the repository root, on a new branch, with the worker model pinned:
+## Before you start (Codex desktop app)
 
-```powershell
-git switch main
-git pull
-git switch -c build/codex-v1
-codex -m gpt-6.1-terra -c model_reasoning_effort="medium"
-```
+1. In PowerShell, from the repository folder, create the build branch:
 
-Then paste everything below the line.
+   ```powershell
+   git switch main
+   git pull
+   git switch -c build/codex-v1
+   ```
+
+2. In PowerShell, check the Codex CLI is installed: `codex --version`. The advisor skill calls `codex exec`, so the app alone is not enough. If the command is missing, install the CLI and sign in with your ChatGPT account.
+3. In the Codex app, open the repository folder as a **local** project. Don't use worktree or cloud mode: they won't see this branch, and a cloud task can't run the hooks or the advisor.
+4. In **Settings > Hooks**, confirm both hooks are trusted.
+5. In the model picker, choose **GPT-6.1 Terra** with **medium** reasoning.
+6. Run the advisor smoke test below. Fix any failure before you paste the kickoff prompt.
+
+### Advisor smoke test
+
+Paste this into a new Codex thread first:
+
+> Run `python .agents/skills/advisor/scripts/ask_advisor.py --task T00 --agent smoke --kind advice --question "Reply with the single word READY." --dry-run`, then run the same command without `--dry-run`. Report each exit code and the advisor's reply. Change nothing.
+
+Expected: exit 0 for the dry run, then exit 0 with a reply from Astra. Exit 5 means `codex exec` could not reach OpenAI from inside the app's sandbox. If that happens, allow network access for this project in the app's sandbox settings, or add `network_access = true` under `[sandbox_workspace_write]` in `~/.codex/config.toml`, then rerun. Delete `.advisor/` afterwards so the smoke consult doesn't count against any task.
+
+Then paste everything below the line into a new thread.
 
 ---
 

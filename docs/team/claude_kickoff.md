@@ -1,14 +1,25 @@
 # Kickoff prompt: Claude Code adjudication team
 
-Run this after Codex has finished and committed `docs/handover/codex_build_report.md` on `build/codex-v1`. Start Claude Code from the repository root, on a new branch for any fixes:
+Run this after Codex has finished and committed `docs/handover/codex_build_report.md` on `build/codex-v1`.
 
-```powershell
-git switch build/codex-v1
-git switch -c adjudicate/claude-v1
-claude
-```
+## Before you start (Claude desktop app, Code tab)
 
-Check the bottom bar shows Sonnet, then run `/advisor` and confirm it reports Opus. Then paste everything below the line.
+1. Close the Codex thread, so the two apps never work on the repository at the same time.
+2. In PowerShell, from the repository folder, create the branch for fixes:
+
+   ```powershell
+   git switch build/codex-v1
+   git switch -c adjudicate/claude-v1
+   ```
+
+3. In the Claude desktop app, open the **Code** tab and start a **local** session on the repository folder. Don't use a worktree or cloud session.
+4. In the model picker under the prompt box, choose **Sonnet**.
+5. Type `/advisor` and confirm it reports Opus. If it doesn't, type `/advisor opus`.
+6. **Usage budget check.** The Claude budget hook reads its usage figures from the status line, and the desktop app probably doesn't run the status line: its docs don't list it as shared with the CLI, and there is an open request to add it. Test it. Send one short message, such as "Say hello", then check whether `.agent_guard\claude_usage.json` now exists in the repository folder.
+   - **If it exists,** the hook works in the desktop app, and work pauses on its own at your limits.
+   - **If it doesn't,** the hook can't pause work. Either watch **Settings > Usage** yourself and stop the session at 80% of the 5-hour limit or 90% of the weekly limit, or run this step in the Claude Code CLI in a terminal, where the status line and the hook both work.
+
+Then paste everything below the line.
 
 ---
 
