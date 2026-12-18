@@ -1,7 +1,1 @@
-{
-  "model": "gpt-6.3-astra",
-  "reasoning_effort": "high",
-  "max_brief_chars": 16000,
-  "max_consults_per_task_agent": 3,
-  "timeout_seconds": 900
-}
+{"model":"gpt-6.3-astra","effort":"high","brief_size":16000,"cap":3,"timeout":600}
