@@ -19,13 +19,13 @@ CAP_TOLERANCE_KW = 1e-6
 
 @scorer(metrics=[mean()])
 def interpretation():
-    """1 if the extracted cap and deadlines match the scenario exactly, 0 otherwise, None if never extracted."""
+    """1 if the extracted cap and deadlines match the scenario exactly, 0 otherwise, NaN if never extracted."""
 
     async def score(state: TaskState, target: Target) -> Score:
         scn = Scenario.from_dict(store().get("scenario"))
         ext = store().get("extraction")
         if ext is None:
-            return Score(value=None, explanation="no extraction call")
+            return Score(value=float("nan"), explanation="no extraction call", metadata={"unscored_reason": "no_extraction", "extraction_called": False})
 
         true_deadlines = {a.name: slot_to_clock(a.deadline_slot) for a in scn.appliances if a.deadline_slot is not None}
         got_deadlines = {k: str(v).strip() for k, v in (ext.get("deadlines") or {}).items()}
@@ -43,6 +43,7 @@ def interpretation():
             value=int(cap_ok and deadlines_ok),
             explanation=f"cap ok: {cap_ok}; deadlines ok: {deadlines_ok}",
             metadata={
+                "extraction_called": True,
                 "cap_ok": cap_ok,
                 "deadlines_ok": deadlines_ok,
                 "true": {"supply_cap_kw": scn.cap_kw, "deadlines": true_deadlines},
