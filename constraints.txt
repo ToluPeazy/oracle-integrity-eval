@@ -1,0 +1,7 @@
+numpy==2.3.5
+scipy==1.16.3
+inspect-ai==0.3.298
+PyYAML==6.0.5
+pytest==9.2.0
+pip-audit==2.10.0
+tzdata==2025.2
