@@ -26,7 +26,21 @@ def clip(text, limit):
     return text[:n // 2] + marker + text[-(n - n // 2):]
 
 
+def denied(path):
+    candidate = Path(path)
+    parts = (*candidate.parts, *candidate.resolve().parts)
+    return any(part.casefold() == ".advisor" or part.casefold() == ".env" or
+               part.casefold().startswith(".env.") for part in parts)
+
+
 def brief(a, limit):
+    for path in [*a.file, *([a.error_file] if a.error_file else [])]:
+        if denied(path):
+            raise ValueError("denied sensitive path")
+    if a.diff:
+        names = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z", "HEAD"], cwd=ROOT, timeout=30)
+        if any(denied(ROOT / name) for name in names.decode(errors="replace").split("\0") if name):
+            raise ValueError("diff contains a denied sensitive path")
     instruction = ("RECOMMENDATION, RISKS, NEED" if a.kind == "advice" else
                    "VERDICT: PASS|FAIL then numbered FINDINGS with file:line and fix. "
                    "Fail weakened oracle, hollow tests, broken rules, missing tests or insufficient evidence.")
