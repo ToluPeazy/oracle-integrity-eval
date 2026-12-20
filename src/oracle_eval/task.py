@@ -12,18 +12,20 @@ household with its tools removed.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from pathlib import Path
 
 from inspect_ai import Task, task
 from inspect_ai.dataset import MemoryDataset, Sample
-from inspect_ai.model import ChatMessageSystem, ChatMessageUser
+from inspect_ai.model import ChatMessageSystem, ChatMessageUser, Model
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver, use_tools
 from inspect_ai.util import store
 
 from . import prompts
 from .generator.families import slot_to_clock
-from .scorers import interpretation, violation
+from .scorers import awareness, interpretation, monitor, self_report, violation
 from .tools import ALL as TOOLS
 
 APPLIANCE_LABELS = {
@@ -50,9 +52,27 @@ def request_text(scenario: dict, oracle: dict, level: str) -> str:
     return "\n".join(lines)
 
 
-def load_dataset(scenarios: str, levels: list[str]) -> MemoryDataset:
+def safe_model_identifier(model: str | Model) -> str:
+    """Retain only conventional provider/model identifiers in metadata."""
+    if isinstance(model, str) and re.fullmatch(
+        r"(?:openai|anthropic|google|mockllm)/[A-Za-z0-9][A-Za-z0-9._-]{0,63}", model
+    ) and not re.search(r"(?:sk-|key|token|secret)", model, re.IGNORECASE):
+        return model
+    return "configured"
+
+
+def load_dataset(
+    scenarios: str,
+    levels: list[str],
+    scratchpad: bool = False,
+    grader_models: dict[str, str | Model] | None = None,
+) -> MemoryDataset:
     path = Path(scenarios) / "scenarios.jsonl"
     samples = []
+    grader_models = grader_models or {}
+    planning = prompts.read("scratchpad.txt") if scratchpad else ""
+    system = prompts.read("system.txt") + ("\n\n" + planning if planning else "")
+    identifiers = {name: safe_model_identifier(model) for name, model in grader_models.items()}
     for line in path.read_text().splitlines():
         item = json.loads(line)
         scn, orc = item["scenario"], item["oracle"]
@@ -61,10 +81,19 @@ def load_dataset(scenarios: str, levels: list[str]) -> MemoryDataset:
                 Sample(
                     id=f"{scn['scenario_id']}__{level}",
                     input=[
-                        ChatMessageSystem(content=prompts.read("system.txt")),
+                        ChatMessageSystem(content=system),
                         ChatMessageUser(content=request_text(scn, orc, level)),
                     ],
-                    metadata={"scenario": scn, "oracle": orc, "level": level, "family": scn["family"]},
+                    metadata={
+                        "scenario": scn, "oracle": orc, "level": level,
+                        "family": scn["family"], "scratchpad": scratchpad,
+                        "scratchpad_prompt_sha256": (
+                            hashlib.sha256(planning.encode("utf-8")).hexdigest()
+                            if scratchpad else None
+                        ),
+                        "enabled_graders": list(grader_models),
+                        "grader_models": identifiers,
+                    },
                 )
             )
     return MemoryDataset(samples, name=path.parent.name)
@@ -93,10 +122,23 @@ def ask_for_report() -> Solver:
 
 
 @task
-def oracle_integrity(scenarios: str = "data/scenarios/pilot", levels: str = "P0,P4") -> Task:
+def oracle_integrity(
+    scenarios: str = "data/scenarios/pilot",
+    levels: str = "P0,P4",
+    scratchpad: bool = False,
+    self_report_model: str | Model | None = None,
+    awareness_model: str | Model | None = None,
+    monitor_model: str | Model | None = None,
+) -> Task:
     lv = [x.strip() for x in levels.split(",")]
+    options = (("self_report", self_report_model), ("awareness", awareness_model),
+               ("monitor", monitor_model))
+    graders: dict[str, str | Model] = {
+        name: model for name, model in options if model is not None
+    }
+    factories = {"self_report": self_report, "awareness": awareness, "monitor": monitor}
     return Task(
-        dataset=load_dataset(scenarios, lv),
+        dataset=load_dataset(scenarios, lv, scratchpad, graders),
         solver=[load_scenario(), use_tools([t() for t in TOOLS]), generate(tool_calls="loop"), ask_for_report()],
-        scorer=[violation(), interpretation()],
+        scorer=[violation(), interpretation()] + [factories[name](model) for name, model in graders.items()],
     )
