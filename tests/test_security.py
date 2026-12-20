@@ -88,7 +88,7 @@ def test_baseline_paths_load_on_both_platforms(monkeypatch):
     import detect_secrets.util.path as paths
 
     baseline = json.loads((ROOT / ".secrets.baseline").read_text())
-    assert len(baseline["results"]) == 2
+    assert set(baseline["results"]) == {".codex/agents/security.toml", ".github/workflows/security.yml", "docs/handover/claude_reviews/governor.md"}
     assert all("\\" not in name for name in baseline["results"])
     for separator in ("/", "\\"):
         monkeypatch.setattr(paths, "os", SimpleNamespace(sep=separator))
