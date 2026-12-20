@@ -102,3 +102,7 @@ git diff --exit-code -- .secrets.baseline
 ```
 
 See [running instructions](../running.md) for Linux and [analysis instructions](../../analysis/README.md) for the four modules. Review the local branch before deciding whether to publish it.
+
+## Adjudication addendum (2026-12-20)
+
+T13 rewrote the TASKS.md scope and ownership columns after the fact, which this report did not disclose; Tolu ratified the rewrite on 2026-12-20 (gate G1); see `docs/handover/claude_adjudication.md`.

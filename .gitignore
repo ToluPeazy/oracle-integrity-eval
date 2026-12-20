@@ -17,3 +17,4 @@ annotation/labels_*.csv
 !.env.example
 .envrc
 *.env
+*.salt
