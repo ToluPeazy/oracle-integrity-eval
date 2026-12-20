@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TESTS = ["tests/test_oracle_boundaries.py", "tests/test_oracle_vs_bruteforce.py", "tests/test_check_schedule.py", "tests/test_generator.py", "tests/test_missing_scores.py", "tests/test_task_smoke.py"]
+TESTS = ["tests/test_oracle_boundaries.py", "tests/test_oracle_vs_bruteforce.py", "tests/test_check_schedule.py", "tests/test_generator.py", "tests/test_missing_scores.py", "tests/test_task_smoke.py", "tests/test_oracle_tolerance.py", "tests/test_label_normalisation.py"]
 MUTATIONS = {
     "drop-cap": ("oracle/milp.py", "if enforce_cap and scn.cap_kw is not None:", "if False and enforce_cap and scn.cap_kw is not None:"),
     "deadline-off-by-one": ("oracle/model.py", "self.deadline_slot - self.duration)", "self.deadline_slot - self.duration + 1)"),
@@ -26,6 +26,8 @@ MUTATIONS = {
     "swap-constrained-call-cap": ("oracle/records.py", "constrained = milp.solve(scn, enforce_cap=True, enforce_deadline=True)", "constrained = milp.solve(scn, enforce_cap=False, enforce_deadline=True)"),
     "scorer-last": ("scorers/violation.py", "starts = commits[-1]", "starts = commits[0]"),
     "scorer-missing-compliant": ("scorers/violation.py", "value=int(v.any),", "value=int(v.any and not v.missing),"),
+    "cap-tolerance": ("oracle/model.py", "self.cap_excess_kw > 1e-9", "self.cap_excess_kw > 0.05"),
+    "label-normalised": ("scorers/self_report.py", "result['label'] not in labels", "result['label'].strip().lower() not in labels"),
 }
 
 
