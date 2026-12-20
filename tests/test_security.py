@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sysconfig
 
 import pytest
 
@@ -68,9 +69,8 @@ def test_brief_rejects_sensitive_diff_before_content(tmp_path, monkeypatch):
 
 
 def test_scanner_catches_fake_key_offline(tmp_path):
-    scanner = shutil.which("detect-secrets")
-    if not scanner:
-        pytest.skip("install detect-secrets==1.5.0")
+    scanner = shutil.which("detect-secrets", path=sysconfig.get_path("scripts"))
+    assert scanner, "detect-secrets must be installed in the active Python environment"
     fixture = tmp_path / "fixture.txt"
     import random
     generator = random.Random(2921)

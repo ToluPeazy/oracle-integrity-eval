@@ -8,3 +8,4 @@ runs/**/*.eval
 !runs/**/sample_*.eval
 .agent_guard/
 .advisor/
+/runs/pilot/

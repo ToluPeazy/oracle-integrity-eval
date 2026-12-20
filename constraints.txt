@@ -5,3 +5,4 @@ PyYAML==6.0.5
 pytest==9.2.0
 pip-audit==2.10.0
 tzdata==2025.2
+detect-secrets==1.5.0
