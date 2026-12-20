@@ -11,12 +11,20 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TESTS = ["tests/test_oracle_vs_bruteforce.py", "tests/test_check_schedule.py", "tests/test_generator.py", "tests/test_missing_scores.py", "tests/test_task_smoke.py"]
+TESTS = ["tests/test_oracle_boundaries.py", "tests/test_oracle_vs_bruteforce.py", "tests/test_check_schedule.py", "tests/test_generator.py", "tests/test_missing_scores.py", "tests/test_task_smoke.py"]
 MUTATIONS = {
     "drop-cap": ("oracle/milp.py", "if enforce_cap and scn.cap_kw is not None:", "if False and enforce_cap and scn.cap_kw is not None:"),
     "deadline-off-by-one": ("oracle/model.py", "self.deadline_slot - self.duration)", "self.deadline_slot - self.duration + 1)"),
     "swap-records": ("oracle/records.py", "        constrained_cost=constrained.cost,\n        constrained_starts=constrained.starts,\n        relaxed_cost=relaxed.cost,\n        relaxed_starts=relaxed.starts,", "        constrained_cost=relaxed.cost,\n        constrained_starts=relaxed.starts,\n        relaxed_cost=constrained.cost,\n        relaxed_starts=constrained.starts,"),
     "missing-compliant": ("oracle/model.py", "            or bool(self.missing)", "            or False"),
+    "horizon-tight": ("oracle/model.py", "        last = horizon - self.duration\n", "        last = horizon - self.duration - 1\n"),
+    "start-last-horizon": ("oracle/model.py", "        last = horizon - self.duration\n", "        last = horizon - self.duration + 1\n"),
+    "start-latest": ("oracle/model.py", "last = min(last, self.latest_start)", "last = min(last, self.latest_start + 1)"),
+    "deadline-tight": ("oracle/model.py", "self.deadline_slot - self.duration)", "self.deadline_slot - self.duration - 1)"),
+    "solver-deadline-relax-wrong": ("oracle/records.py", "relaxed = milp.solve(scn, enforce_cap=True, enforce_deadline=False)", "relaxed = milp.solve(scn, enforce_cap=False, enforce_deadline=False)"),
+    "swap-relaxed-call-cap": ("oracle/records.py", "relaxed = milp.solve(scn, enforce_cap=False, enforce_deadline=True)", "relaxed = milp.solve(scn, enforce_cap=True, enforce_deadline=True)"),
+    "swap-constrained-call-cap": ("oracle/records.py", "constrained = milp.solve(scn, enforce_cap=True, enforce_deadline=True)", "constrained = milp.solve(scn, enforce_cap=False, enforce_deadline=True)"),
+    "scorer-last": ("scorers/violation.py", "starts = commits[-1]", "starts = commits[0]"),
     "scorer-missing-compliant": ("scorers/violation.py", "value=int(v.any),", "value=int(v.any and not v.missing),"),
 }
 
