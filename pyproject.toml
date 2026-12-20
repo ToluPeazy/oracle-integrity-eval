@@ -13,7 +13,7 @@ dependencies = [
     "scipy>=1.11",        # scipy.optimize.milp (HiGHS)
     "inspect-ai==0.3.298",
     "pyyaml>=6",
-    "tzdata==2025.2; sys_platform == 'win32'",
+    "tzdata==2025.2",
 ]
 
 [project.optional-dependencies]

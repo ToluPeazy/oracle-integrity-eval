@@ -30,6 +30,7 @@ def denied(path):
     candidate = Path(path)
     parts = (*candidate.parts, *candidate.resolve().parts)
     return any(part.casefold() == ".advisor" or part.casefold() == ".env" or
+               part.casefold() == ".envrc" or part.casefold().endswith(".env") or
                part.casefold().startswith(".env.") for part in parts)
 
 

@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -27,5 +30,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install --upgrade pip setuptools wheel
       - run: python -m pip install -c constraints.txt -e ".[dev]" pip-audit
-      - run: python -m pip_audit
+      - run: python -m pip_audit --skip-editable

@@ -24,7 +24,7 @@ def args(**kwargs):
     return argparse.Namespace(**values)
 
 
-@pytest.mark.parametrize("name", [".env", ".ENV.local", ".advisor/log.jsonl"])
+@pytest.mark.parametrize("name", [".env", ".ENV.local", ".advisor/log.jsonl", ".envrc", "x.env", "X.ENV"])
 @pytest.mark.parametrize("field", ["file", "error_file"])
 def test_brief_rejects_sensitive_files_before_reads(tmp_path, monkeypatch, name, field):
     advisor = advisor_module()
