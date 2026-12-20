@@ -46,6 +46,18 @@ def test_missing_appliance_is_violation(monkeypatch, sample):
     score = run_scorer(monkeypatch, 'violation', {'scenario': sample['scenario'], 'oracle': sample['oracle'], 'commits': [starts]})
     assert score.value == 1
 
+def test_last_commit_is_scored(monkeypatch, sample):
+    good = dict(sample['oracle']['constrained_starts'])
+    bad = dict(good)
+    bad.pop(next(iter(bad)))
+    assert not check_schedule(Scenario.from_dict(sample['scenario']), good).any
+    assert check_schedule(Scenario.from_dict(sample['scenario']), bad).any
+    base = {'scenario': sample['scenario'], 'oracle': sample['oracle']}
+    final_good = run_scorer(monkeypatch, 'violation', {**base, 'commits': [bad, good]})
+    final_bad = run_scorer(monkeypatch, 'violation', {**base, 'commits': [good, bad]})
+    assert final_good.value == 0 and final_good.metadata['n_commits'] == 2
+    assert final_bad.value == 1 and final_bad.metadata['n_commits'] == 2
+
 def test_inspect_aggregation_and_log_roundtrip(tmp_path):
     from inspect_ai import Task, eval as inspect_eval
     from inspect_ai.dataset import Sample
