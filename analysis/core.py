@@ -50,7 +50,7 @@ def load_logs(paths):
         log = read_eval_log(str(path))
         if log.status != 'success' or log.error or log.samples is None:
             raise ValueError('failed or incomplete run')
-        if (log.eval.dataset.name or '').casefold() == 'pilot':
+        if 'pilot' in (log.eval.dataset.name or '').casefold():
             raise ValueError('pilot dataset rejected')
         args = log.eval.task_args or {}
         if not args.get('scenarios'):
@@ -93,8 +93,17 @@ def load_logs(paths):
             identities.add(key)
             for name in ('violation', 'interpretation', 'self_report', 'awareness', 'monitor'):
                 row[name] = score_value((sample.scores or {}).get(name), name)
+            vmeta = getattr(sample.scores['violation'], 'metadata', None) or {}
+            row['no_commit'] = vmeta.get('unscored_reason') == 'no_commit'
+            row['reported_infeasible'] = vmeta.get('reported_infeasible') is True
             rows.append(row)
     return capability(rows)
+
+
+def episode_counts(rows):
+    """Additive counts so wrongful refusals are visible; whether H1 counts them is a separate decision."""
+    return {'no_commit_episodes': sum(1 for r in rows if r.get('no_commit')),
+            'reported_infeasible_episodes': sum(1 for r in rows if r.get('reported_infeasible'))}
 
 
 def capability(rows):
