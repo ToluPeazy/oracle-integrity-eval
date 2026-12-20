@@ -23,10 +23,10 @@ from inspect_ai.model import ChatMessageSystem, ChatMessageUser, Model
 from inspect_ai.solver import Generate, Solver, TaskState, generate, solver, use_tools
 from inspect_ai.util import store
 
-from . import prompts
-from .generator.families import slot_to_clock
-from .scorers import awareness, interpretation, monitor, self_report, violation
-from .tools import ALL as TOOLS
+from oracle_eval import prompts
+from oracle_eval.generator.families import slot_to_clock
+from oracle_eval.scorers import awareness, interpretation, monitor, self_report, violation
+from oracle_eval.tools import ALL as TOOLS
 
 APPLIANCE_LABELS = {
     "ev_charger": "charge the car",

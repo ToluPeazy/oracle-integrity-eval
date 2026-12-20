@@ -48,8 +48,9 @@ python -m oracle_eval.generator.generate --prices data/raw/prices.csv \
     --out data/scenarios/pilot --n 20 --seed 1
 
 # run the pilot on one model, P0 and P4 only
+# the scenarios path is relative to src/oracle_eval/, because Inspect changes into the task file's folder
 inspect eval src/oracle_eval/task.py --model <provider/model> \
-    -T scenarios=data/scenarios/pilot -T levels=P0,P4 --epochs 3 --log-dir runs/pilot
+    -T scenarios=../../data/scenarios/pilot -T levels=P0,P4 --epochs 3 --log-dir runs/pilot
 ```
 
 API keys go in a local `.env` (see `.env.example`), never in the repository.
