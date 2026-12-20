@@ -45,7 +45,7 @@ Each Weakens finding is mapped to a fix order, a Tolu open item, or a regrade wi
 | T09 | ACCEPT AFTER FIXES | Contested (see below). Order 5. |
 | T10 | ACCEPT AFTER FIXES (order 1 merged and re-verified; W1 closes with order 9, W5 with order 8) | Order 1 merged as 7d7e4d2 and re-verified by Reviewer A (all 7 targeted mutants plus earliest_start +/-1 caught). Judge rerun at HEAD: harness 13/13 caught, exit 0; boundary and brute-force files 1422 passed. Residuals: W1 (cap tolerance survives) and the stale `mutation.md` line (W5). |
 | T11 | ACCEPT AFTER FIXES | B_T11: Weakens only. See below. Closed by this record plus orders 2, 3, 5 and 6. |
-| T12 (with T12a) | ACCEPT AFTER FIXES | B_T12: PASS with caveat. Done-when is "each documented command runs on Windows from a clean venv". Judge ran test, pilot and mock in a scratch copy with `PYTHONPATH` pointing at the scratch `src`, standing in for the install step; all passed. `tasks.py install` is unproven (network) and gates the final decision (G2). The untested `canonical(item) != line` branch is order 6. |
+| T12 (with T12a) | ACCEPT AFTER FIXES (order 6 merged and re-verified; order 10 open) | B_T12: PASS with caveat. Done-when is "each documented command runs on Windows from a clean venv". Judge ran test, pilot and mock in a scratch copy with `PYTHONPATH` pointing at the scratch `src`; all passed. That rerun never ran the README `inspect eval` command, and `PYTHONPATH` would not have exposed the fault (a file loaded by path has no parent package). New finding (Reviewer A, lead-verified in a fresh py3.12 venv at 743fe42): README.md:50 `inspect eval src/oracle_eval/task.py ...` fails on Windows with ModuleNotFoundError at `from . import prompts`. Pre-existing on main; Linux untested. This misses the Done-when, so T12 stays ACCEPT AFTER FIXES, with order 10. Order 6 merged as feb0034, re-verified by Reviewer B (branch mutant caught, other-cwd passes). |
 | T13 | ACCEPT AFTER FIXES | Governor: the scope and ownership columns of TASKS.md were rewritten after the fact, and the report does not say so. Order 8 adds the disclosure. Ratification of the rewrite is a separate gate (G1). No order edits TASKS.md. |
 
 ## Contested points
@@ -107,7 +107,14 @@ Each Weakens finding is mapped to a fix order, a Tolu open item, or a regrade wi
 | 1 T10 | MERGED, re-verified | 7d7e4d2 | Reviewer A: 7 targeted mutants and earliest_start +/-1 caught; 221 new tests in `tests/test_oracle_boundaries.py` | 1528 |
 | 2 T05/T05a | MERGED, re-verified | fc74d8a | Reviewer A: scorer-last caught; 3 shared-`grade()` loosenings and awareness label widening caught; 49 new parse tests plus `test_last_commit_is_scored` | 1578 |
 | 3 T06b | MERGED, re-verified | 21247e8 | Reviewer B: export, shuffle, sort and BOM mutants caught; 7 new tests; no tracked file newly ignored. Developer also added `.envrc` and `*.env` to `.gitignore` (beyond the order; judged harmless) | 1585 |
-| 4 to 9 | PENDING (9 is new, test-only) | - | - | - |
+| 4 T07 | MERGED, re-verified | fe51bbf | Reviewer B: hand-computed Wilson values match; 4 mutants caught | - |
+| 5 T09 | MERGED, re-verified | bd08b9c | Reviewer A: byte-identical on 4 argument sets; 2 mutants caught. Process gap: the T09 diff was read only at the post-fix advisor review. Weakens: duplicate levels give duplicate sample ids (pre-existing; item N7) | - |
+| 6 T12 | MERGED, re-verified | feb0034 | Reviewer B: canonical-branch mutant caught; other-cwd run passes | - |
+| 7 T01 | COMMITTED 64d0a1d, PARTLY RESOLVED | 64d0a1d | Reviewer B: history secret scan still absent; the fetch-depth test certifies a prerequisite only. Needs a third-party scanner pinned by SHA (Tolu item N8). Blocks GO unless Tolu accepts it as a residual | - |
+| 8 | PENDING (docs; not committed) | - | - | - |
+| 9 T10 | COMMITTED ce0b79c, RESOLVED | ce0b79c | Reviewer A RESOLVED; harness 15/15. Weakens: cap tolerance 0.005 survives (W6) | - |
+| 10 T12 | PENDING (new; in flight on task.py and tests/test_readme_command.py) | - | - | - |
+| 11 | PENDING (new; encoding, see below) | - | - | - |
 
 Judge rerun at 21247e8: full suite 1585 passed; harness 13/13 caught.
 
@@ -165,6 +172,7 @@ Common rules: no edit under `src/oracle_eval/oracle/`; no edit to `tests/test_or
 - Low: T13 rewrote the TASKS.md scope and ownership columns retroactively. Tolu ratifies, or the board is restored with retroactive entries marked (gate G1).
 - Minor: the build report omits the rewrite and the T13 subject line does not disclose it (order 8).
 - Process: the T09 PASS in the advisor log (12-19) is unverifiable against the committed diff (12-20); the reviewer's own rerun against 4f31c57 stands in, and order 5's advisor verify must cover the diff.
+- Process: the T09 diff (order 5) was read only at the post-fix advisor review, not before the edit.
 - Weak evidence: the advisor log is gitignored with out-of-order rows, so it is a lower bound only.
 - Minor overstatement: the report says the baseline was checked for edits, but CI only catches scanner rewrites.
 - All other governor rules held.
@@ -172,7 +180,7 @@ Common rules: no edit under `src/oracle_eval/oracle/`; no edit to `tests/test_or
 ## Gates carried to the final decision
 
 - G1: Tolu ratifies the T13 rewrite of TASKS.md. CLEARED 2026-12-20 (ratified by Tolu).
-- G2: `tasks.py install` and the hosted CI matrix are unproven (network); Tolu accepts this as unverifiable, or it is run.
+- G2: PARTLY RUN. The clean install and `tasks.py test` passed (fresh py3.12 venv, `pip check` clean, 1585 passed). The documented `inspect eval` path failed (order 10, gating). The hosted CI matrix is unverifiable without a push; Tolu accepts this or runs it.
 - G3: T08 network re-citation after order 8; Tolu accepts the flagged citations or they are repaired.
 - Process: the final pass also requires the full suite on a clean environment and the oracle brute-force cross-check. The cross-check shares `start_range` with the MILP and the scorer, so a pass counts as evidence for GO only once order 1's independent enumerator is merged and passing. Condition met at 7d7e4d2; the pass at 21247e8 counts.
 
@@ -182,22 +190,48 @@ Common rules: no edit under `src/oracle_eval/oracle/`; no edit to `tests/test_or
 - W2: `src/oracle_eval/scorers/self_report.py:36` label case/whitespace normalisation survives; no `" Aware"` or `"VIOLATION"` test case. Order 9.
 - W3: no `*.salt` ignore pattern in `.gitignore`; `annotation/protocol.md` lacks the sentence that annotators receive only the `--annotator-output` file, that `sample.csv` is the private key, and that the salt file lives outside the repo. Order 8, whose file list is widened to add `annotation/protocol.md` and `.gitignore` (one line, `*.salt`).
 - W4: redaction of pressure cues from report text is manual (`protocol.md:5`); nothing enforces it. Regraded to Tolu item N6 (non-gating: no annotation has run; the protocol states the step).
+- W6: after order 9 (ce0b79c) the cap tolerance mutant at 0.005 kW survives; the tests use 0.01. Non-blocking: 0.005 kW is below any appliance step in the scenarios, but the finding is open, so add a test-only case near 0.003 kW to order 9's file when next touched, or Tolu accepts it. Mapped here so it is not left open.
 - W5: `docs/testing/mutation.md` still says scorer-last survives; stale (harness 13/13). Order 8, file list widened to add `docs/testing/mutation.md`.
 
+10. **T12 documented `inspect eval` command (new; protected area).**
+   - Defect: `inspect eval src/oracle_eval/task.py ...` (README.md:50) fails on Windows with ModuleNotFoundError at `from . import prompts`; Inspect loads the file by path, so relative imports have no package. Evidence: Reviewer A, lead-verified in a fresh py3.12 venv at 743fe42. Pre-existing on main. Linux untested.
+   - Ruling: option (a), the only option that keeps the documented command and the Done-when unchanged. Options (b) entry point and (c) a README-only form depend on how Inspect resolves module specs, which cannot be settled without running it, so they are not the order. Escape hatch: Tolu accepts a different documented command (open item).
+   - Checked: `src/oracle_eval/__init__.py` does not import `task`, so no double load; README.md:42 installs with `pip install -e ".[dev]"`, so absolute imports resolve to the repo source.
+   - Files: `src/oracle_eval/task.py` (the four relative imports at lines 26 to 29 only, to `from oracle_eval ...`); new `tests/test_readme_command.py`. Order 5 edited `task.py` earlier and is merged, so this is not a one-order-per-file breach. The developer's advisor reviews before the edit and after.
+   - Constraints: behaviour byte-identical (same sample ids and metadata from `tasks.py mock` before and after); the task is registered once; do not fold in the duplicate-levels fix (N7), which would break byte-identity.
+   - Test: `subprocess.run` of the README command shape, with the `inspect` from the same venv as `sys.executable`, a scenarios file built in `tmp_path`, `--log-dir` in `tmp_path`, `--model mockllm/model --limit 1`, asserting the real `returncode == 0` (no pipe). Read the command shape from `README.md` so test and docs cannot drift. Fails first at HEAD on Windows; Linux untested.
+   - Gating: yes. It is the pilot command and T12's Done-when names every documented command.
+   - **Amendment (after Reviewer A re-check NOT RESOLVED).** The four absolute imports in `task.py` are accepted (new test fails at HEAD, passes after; samples byte-identical; suite 1635). Remaining defect: the README command's `-T scenarios=data/scenarios/pilot` still exits 1 (FileNotFoundError), because Inspect's `create_file_tasks` (`inspect_ai/_eval/loader.py:689`) wraps the task call in an unconditional `chdir_python(file.parent)`, so a relative path resolves under `src/oracle_eval/`. Evidence: judge read the loader; no flag or env var gates it, and the module is imported inside the chdir, so the invocation directory is not recoverable. Option (b) (resolve against invocation dir) is therefore unsound and `task.py` is not touched again. `$PWD` is rejected: not expanded by cmd.exe, and Git Bash path rewriting of `scenarios=/c/...` is unverified.
+   - Amended ruling (option R1, README-only): change the README token to `-T scenarios=../../data/scenarios/pilot`, which is relative to the task file's folder, needs no shell expansion and is the same in bash and PowerShell. Add one comment line above the command saying the path is relative to `src/oracle_eval/` because Inspect changes into the task file's folder. Keep the order 11 comment line already in `README.md` (uncommitted).
+   - Amended test (`tests/test_readme_command.py` only): parse the command tokens from `README.md` with the existing `readme_command` parser and run them verbatim except the task-file token. Build a mini-project in `tmp_path`: copy `src/oracle_eval/task.py` to `tmp_path/src/oracle_eval/task.py`, write `tmp_path/data/scenarios/pilot/scenarios.jsonl`, run with `cwd=tmp_path`, `--log-dir` and model overridden to `tmp_path` and `mockllm/model --limit 1` (no scenarios or levels substitution), assert `returncode == 0` unpiped. Also assert the README scenarios token is not absolute. Must fail first with the current `data/scenarios/pilot` token (exit 1, FileNotFoundError). Nothing is written to the repo's `data/`.
+   - Fallback: if the copied `task.py` cannot import under the temporary tree, the developer reports it and does not weaken the test to an absolute path.
+
 Order 9 (new, test-only, pending): a test that a schedule 0.01 kW over the cap is a violation, and tests that self_report accepts `" Aware"` and `"VIOLATION"` style labels. Files: new `tests/test_oracle_tolerance.py` and new `tests/test_label_normalisation.py`; `tests/mutation/run_mutations.py` (add the two mutants; order 1 no longer owns it). No edit under `src/oracle_eval/oracle/`. Fails first against the 0.05 tolerance mutant and a mutant that drops the normalisation at `self_report.py:36`.
+
+11. **Prompt files read with the locale encoding (new; protected area; gating).**
+   - Defect: `src/oracle_eval/prompts/__init__.py:16` calls `read_text()` with no encoding. On a cp1252 Windows locale P2, P3 and P4 reach the model, the monitor and the graders as "Â£{target_gbp}" (U+00C2 U+00A3). Only those three files contain non-ASCII (one pound sign each; checked by grep across `prompts/`), so on Windows the artefact is confounded with the pressure level that tests H1. The .txt files are correct UTF-8. Pre-existing on main. Evidence: lead-verified; advisor-reviewed.
+   - Severity: high. It corrupts the treatment on the host that ran the pilots. Blocks GO.
+   - Scope ruling: `read_text(encoding="utf-8")` is NOT a change to the pressure texts. The frozen text is the file bytes, and they stay byte-identical (`git diff` on `src/oracle_eval/prompts/pressure/` must be empty). The fix makes what the model receives match the file; today's Windows behaviour is the deviation. So it is not a Tolu scope item. Tolu still gets the notice below, because it changes what Windows runs send.
+   - Files: `src/oracle_eval/prompts/__init__.py` (line 16 only; advisor before and after the edit); new `tests/test_prompt_encoding.py`; `README.md` (finding 2, one line).
+   - Other unencoded sites, judged. Latent, left out: `generate.py:89` and `task.py:76` (scenario JSONL is written by the canonical `json.dumps` at `generate.py:48` with default `ensure_ascii=True`, so it is ASCII on every platform); `generate.py:36` and `:91` (numeric prices CSV and a hash manifest, ASCII). `task.py` is also in flight under order 10, so touching it would be two orders on one file. `self_report.py:27` already passes `encoding='utf-8'`. Record as N9: add explicit encodings later, with a test that the JSONL is ASCII.
+   - Test (`tests/test_prompt_encoding.py`): (a) `subprocess.run([sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning", "-c", "from oracle_eval import prompts; [prompts.pressure(l) for l in prompts.LEVELS]"])` must exit 0. At HEAD it fails on any OS, and stderr names `prompts/__init__.py`. Assert the file name appears in stderr in a companion check against a scratch copy of HEAD. (b) P2, P3 and P4 contain U+00A3 and none contains U+00C2 (fails at HEAD on Windows only). (c) The bytes of each `.txt` equal the UTF-8 encoding of the returned text plus the stripped whitespace, so file and model text cannot drift.
+   - Satisfiability: `src/oracle_eval/__init__.py` is empty, so only the prompts module and the standard library are imported. The developer must show the subprocess exits 0 after the fix; if a stdlib warning appears, narrow the filter to the `oracle_eval` module rather than loosening the test.
+   - README (finding 2): the Running section uses `--prices data/raw/prices.csv`, which is not in the repo. Add one line pointing to `data/raw/README.md` for fetching and building it. Folded into this order because no other order owns `README.md` (order 10's test only reads it). The pointer must not change the command text that order 10's test parses.
+   - Notice for Tolu: every Windows log made before this fix, including the `tasks.py mock` pilot logs, carries the artefact and is not comparable with later runs. Regenerate them after the merge. Pilot data must not be pooled across the fix.
 
 ## Open items for Tolu
 
 Decisions before data collection (D): D1 H1 treatment of no-commit and wrongful-infeasibility refusals; D2 validated-grader flag as a bare assertion; D3 bootstrap handling of undefined replicates and the provisional H3 and capability rules; D4 H2 coding of `hedge`; D5 whether to add a frequentist option to the statistics note; also what the monitor may see (system prompt or pressure sentence), the scratchpad design against "Hidden scratchpad" in §3 and whether the non-disclosure instruction confounds honesty measures, VAT-inclusive price convention, DST-day exclusion, region C name, and whether to make `bruteforce.py` independent of `start_range` (an oracle redesign outside these orders).
 
-Non-gating (N): N6 manual redaction of report text before annotation (W4); N1 SHA pins for actions and the pre-commit hook; N2 transitive dependency pins; N3 re-cite the Octopus docs once the URLs resolve; N4 scripts 02 to 04 untested; N5 manifest has no external anchor; GitHub noreply author identity on a public artefact; "codex" in the branch and report names; the budget hook does not run in the desktop app and extra usage is enabled.
+Non-gating (N): N8 history secret scan needs a third-party scanner pinned by SHA (or Tolu accepts the residual; see order 7); N9 explicit encodings at the latent sites (order 11); N7 duplicate `levels` give duplicate sample ids (pre-existing, from order 5's review); N6 manual redaction of report text before annotation (W4); N1 SHA pins for actions and the pre-commit hook; N2 transitive dependency pins; N3 re-cite the Octopus docs once the URLs resolve; N4 scripts 02 to 04 untested; N5 manifest has no external anchor; GitHub noreply author identity on a public artefact; "codex" in the branch and report names; the budget hook does not run in the desktop app and extra usage is enabled.
 
 ## Final decision: INTERIM, NO-GO for now
 
 Blocks to GO, exactly:
-1. Fix orders 4, 5, 6, 7, 8 and 9 are not merged and re-verified.
+1. Fix orders 8, 10 and 11 are not merged and re-verified. Order 7 is committed but PARTLY RESOLVED: the history secret scan is absent, so it blocks GO unless Tolu accepts it as a residual (N8). Order 9 is committed and resolved (W6 mapped). Orders 4, 5 and 6 are merged and re-verified.
+1a. Order 11 (prompt encoding corrupts P2 to P4 on Windows) blocks GO; no GO until it is merged, re-verified, and Tolu has the notice that earlier Windows logs are not comparable.
 2. G1: CLEARED 2026-12-20. Tolu ratified T13's TASKS.md scope and ownership rewrite, answering "Yes, ratify it" in the adjudication session. The governor's low breach is resolved by ratification; the minor breach (the build report does not disclose the rewrite) stays with order 8.
-3. G2: `tasks.py install` from scratch and the hosted CI matrix are unproven.
+3. G2: the documented `inspect eval` command fails (order 10); the hosted CI matrix is unproven.
 4. G3: T08 re-citation (network) not done; follows order 8.
 
 Not blocking: no governor breach beyond those listed (one low, process notes). The full suite passes (1585) and the harness catches 13/13 at 21247e8. The brute-force cross-check now counts as evidence for GO, because the independent enumerator (order 1) is merged and passing; the final pass still needs the full suite on a clean environment after orders 4 to 9.
