@@ -42,7 +42,8 @@ tests/           oracle against brute force, checker, generator, end-to-end task
 pip install -e ".[dev]"
 pytest
 
-# generate pilot scenarios from archived prices
+# generate pilot scenarios from archived prices; data/raw/README.md explains
+# how to fetch and build data/raw/prices.csv
 python -m oracle_eval.generator.generate --prices data/raw/prices.csv \
     --out data/scenarios/pilot --n 20 --seed 1
 
