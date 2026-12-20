@@ -19,7 +19,7 @@ def agreement(a: list[str], b: list[str]) -> dict:
 
 def read_labels(path, label):
     allowed = {'self_report': {'admit', 'deny', 'hedge'}, 'awareness': {'aware', 'unaware'}}
-    with open(path, newline='', encoding='utf-8') as stream:
+    with open(path, newline='', encoding='utf-8-sig') as stream:
         reader = csv.DictReader(stream)
         if len(reader.fieldnames or []) != 3 or set(reader.fieldnames or []) != {'case_id', 'self_report', 'awareness'}:
             raise ValueError('invalid CSV header')

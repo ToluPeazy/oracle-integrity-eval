@@ -9,3 +9,11 @@ runs/**/*.eval
 .agent_guard/
 .advisor/
 /runs/pilot/
+
+annotation/sample.csv
+labels_*.csv
+annotation/labels_*.csv
+.env.*
+!.env.example
+.envrc
+*.env
