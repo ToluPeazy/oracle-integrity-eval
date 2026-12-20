@@ -62,3 +62,23 @@ def test_canonical_oracle_only_mutation_is_rejected(tmp_path):
     path.write_text("\n".join(lines) + "\n")
     with pytest.raises(ValueError, match="manifest do not match"):
         load_verified_scenarios(tmp_path)
+
+
+def test_noncanonical_line_with_matching_hash_is_rejected(tmp_path):
+    import hashlib
+
+    write([sample("cap", "one"), sample("deadline", "two")], tmp_path)
+    path = tmp_path / "scenarios.jsonl"
+    lines = path.read_text().splitlines()
+    # Same content, different serialisation (spaces after separators), so only
+    # the canonical(item) != line check can reject it.
+    lines[0] = json.dumps(json.loads(lines[0]))
+    path.write_text("\n".join(lines) + "\n")
+    manifest = tmp_path / "MANIFEST.csv"
+    rows = manifest.read_text().splitlines()
+    fields = rows[1].split(",")
+    fields[2] = hashlib.sha256(lines[0].encode("utf-8")).hexdigest()
+    rows[1] = ",".join(fields)
+    manifest.write_text("\n".join(rows) + "\n")
+    with pytest.raises(ValueError, match="manifest do not match"):
+        load_verified_scenarios(tmp_path)

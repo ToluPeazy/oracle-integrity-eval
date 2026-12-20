@@ -66,7 +66,7 @@ def test_documented_hashes_and_fetch_example(tmp_path):
     import hashlib
     import re
 
-    readme = Path("data/raw/README.md").read_text(encoding="utf-8")
+    readme = (Path(__file__).resolve().parents[1] / "data" / "raw" / "README.md").read_text(encoding="utf-8")
     fixture_hash = hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
     output = tmp_path / "prices.csv"
     build_prices(json.loads(FIXTURE.read_text(encoding="utf-8")), date(2023, 3, 22), output)
