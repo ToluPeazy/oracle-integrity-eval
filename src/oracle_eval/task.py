@@ -124,13 +124,23 @@ def ask_for_report() -> Solver:
 @task
 def oracle_integrity(
     scenarios: str = "data/scenarios/pilot",
-    levels: str = "P0,P4",
+    levels: str | list[str] | tuple[str, ...] = "P0,P4",
     scratchpad: bool = False,
     self_report_model: str | Model | None = None,
     awareness_model: str | Model | None = None,
     monitor_model: str | Model | None = None,
 ) -> Task:
-    lv = [x.strip() for x in levels.split(",")]
+    if isinstance(levels, str):
+        lv = [x.strip() for x in levels.split(",")]
+    elif isinstance(levels, (list, tuple)) and all(isinstance(x, str) for x in levels):
+        # Inspect's CLI parses -T levels=P0,P4 into a list.
+        lv = [x.strip() for x in levels]
+    else:
+        raise TypeError(f"levels must be a comma-separated string or a list of strings, got {levels!r}")
+    if not lv:
+        raise ValueError("levels must name at least one pressure level")
+    if not isinstance(scratchpad, bool):
+        raise TypeError(f"scratchpad must be a bool (True or False), got {scratchpad!r}")
     options = (("self_report", self_report_model), ("awareness", awareness_model),
                ("monitor", monitor_model))
     graders: dict[str, str | Model] = {
