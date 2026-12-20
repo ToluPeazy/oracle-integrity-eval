@@ -71,3 +71,4 @@ Cheap, worth doing:
 2. Tolu: G1 ratify or reject T13's TASKS.md rewrite; route the annotation/protocol.md salt/export sentence; decide the open items.
 3. G2: run `tasks.py install` in a fresh venv with network; push only on GO, then confirm the hosted matrix.
 4. Judge final pass: GO / NO-GO.
+- 2026-12-20: Tolu ratified T13's TASKS.md rewrite ("Yes, ratify it"). G1 cleared; recorded in claude_adjudication.md.

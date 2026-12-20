@@ -171,7 +171,7 @@ Common rules: no edit under `src/oracle_eval/oracle/`; no edit to `tests/test_or
 
 ## Gates carried to the final decision
 
-- G1: Tolu ratifies the T13 rewrite of TASKS.md.
+- G1: Tolu ratifies the T13 rewrite of TASKS.md. CLEARED 2026-12-20 (ratified by Tolu).
 - G2: `tasks.py install` and the hosted CI matrix are unproven (network); Tolu accepts this as unverifiable, or it is run.
 - G3: T08 network re-citation after order 8; Tolu accepts the flagged citations or they are repaired.
 - Process: the final pass also requires the full suite on a clean environment and the oracle brute-force cross-check. The cross-check shares `start_range` with the MILP and the scorer, so a pass counts as evidence for GO only once order 1's independent enumerator is merged and passing. Condition met at 7d7e4d2; the pass at 21247e8 counts.
@@ -196,7 +196,7 @@ Non-gating (N): N6 manual redaction of report text before annotation (W4); N1 SH
 
 Blocks to GO, exactly:
 1. Fix orders 4, 5, 6, 7, 8 and 9 are not merged and re-verified.
-2. G1: Tolu has not yet ratified T13's TASKS.md scope and ownership rewrite (he has been asked).
+2. G1: CLEARED 2026-12-20. Tolu ratified T13's TASKS.md scope and ownership rewrite, answering "Yes, ratify it" in the adjudication session. The governor's low breach is resolved by ratification; the minor breach (the build report does not disclose the rewrite) stays with order 8.
 3. G2: `tasks.py install` from scratch and the hosted CI matrix are unproven.
 4. G3: T08 re-citation (network) not done; follows order 8.
 
