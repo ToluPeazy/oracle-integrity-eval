@@ -1,19 +1,27 @@
-# Adjudication, final pass (branch adjudicate/claude-v1 at 93f0150; build base 45635ae)
+# Adjudication, final decision (branch adjudicate/claude-v1 at ce6a241; build base 45635ae)
 
-History: pass 1 at 45635ae (verdicts, fix orders), pass 2 interim at 21247e8, this final pass at 93f0150 after fix orders 1 to 11 merged. Mock model only; no paid call was made; nothing was pushed or merged.
+History: pass 1 at 45635ae (verdicts, fix orders), pass 2 interim at 21247e8, the final pass at 93f0150 after fix orders 1 to 11 merged (found blocker B1), and this final confirmation at ce6a241 after fix order 12 merged. Mock model only; no paid call was made; nothing was pushed or merged.
 
-## Final decision: NO-GO (one small, gating fix: order 12)
+## Final decision: GO
 
-Branch to push once order 12 is merged and re-verified: `adjudicate/claude-v1` (not `main`; no merge).
+Push the branch `adjudicate/claude-v1` (not `main`; no merge). Nothing has been pushed or merged by the judge.
 
-Everything Tolu has to decide is decided, every verdict row is ACCEPT or ACCEPT AFTER FIXES with its fixes merged, the suite, the brute-force cross-check and the mutation harness pass, and the governor reports no open breach. One new defect found in this final pass blocks the push:
+Basis: every task is ACCEPT, every fix order (1 to 12) is merged and re-verified, the governor reports no open breach (order 12 verified HELD: only the two false positives changed, the old baseline entry replaced, settings unchanged, a fresh scan gives three hits that all match their hashes), the full suite passes on a clean environment, and the brute-force cross-check passes. Blocker B1 (the repo's secret hook exiting 123 at 93f0150, from a stale baseline entry for `.github/workflows/security.yml` and a false positive in `docs/handover/claude_reviews/governor.md`) is CLOSED by order 12, merged as ce6a241.
 
-**Blocker B1 (new, order 12): the secret-scan job in `.github/workflows/security.yml` will fail on the first hosted run.**
-- Evidence (re-run by the judge): running the repo's configured hook (`detect-secrets-hook --no-verify --baseline .secrets.baseline`, as `.pre-commit-config.yaml` does) over `git ls-files` exits 123 at 93f0150 and 0 over a `git archive` of 45635ae. Two findings: `.github/workflows/security.yml:15` (the baseline records a Secret Keyword on line 13 of the pre-order-7 file; order 7 changed the pytest pin inside that flagged line, `8.3.5` to `9.2.0`, and moved it to line 15, so its hash no longer matches the baseline) and `docs/handover/claude_reviews/governor.md:7` (a new Secret Keyword false positive in the adjudication notes, absent from the baseline). The job's second step, `git diff --exit-code -- .secrets.baseline`, also fails once the hook rewrites the baseline.
-- Why it blocks: this is a known-red check on the first push, not an unknown. Tolu's G2 answer accepted that hosted CI is unproven; it did not accept a failure the judge can already see. It is a small fix.
-- Fix order 12 is below. After it merges and is re-verified, the decision becomes GO with no other change (all other gates are closed or accepted by Tolu).
+Rerun by the judge at ce6a241 (real exit codes):
 
-## Rerun results at 93f0150 (judge; real exit codes, no pipe)
+| Check | Result |
+| --- | --- |
+| Full suite (repo venv) | exit 0, 1644 passed |
+| Repo secret hook over `git ls-files` with `--baseline .secrets.baseline` | exit 0 (was 123 at 93f0150) |
+| `git diff main...HEAD` over `tools/agent_guard`, `.codex/hooks.json`, `.claude`, `CLAUDE.md`, `PREREGISTRATION.md`, `src/oracle_eval/oracle`, `src/oracle_eval/generator`, `src/oracle_eval/prompts/pressure`, `tests/test_oracle_vs_bruteforce.py` | empty (0 lines) |
+| `git log 45635ae..HEAD` (16 commits) | no attribution trailers, no "generated with" lines, no tool-name bylines. One subject names the build ("Record interim adjudication of the Codex build", 1b316e2): a name, not a byline |
+
+The fresh-venv install and documented-command reruns (A), the oracle, boundary and mutation runs (B) and the governance checks (C) below were done at 93f0150. Order 12 changed only `.secrets.baseline`, one assertion line in `tests/test_security.py` and the handover documents, none of which feeds those runs, so they stand (`git diff --stat 93f0150..ce6a241` lists exactly `.secrets.baseline`, `tests/test_security.py` (one line), `docs/handover/claude_adjudication.md` and `docs/handover/claude_reviews/STATE.md`). The CI form of the hook (`--no-verify`, baseline file excluded) also exits 0 at ce6a241 and `git diff --exit-code -- .secrets.baseline` is then clean, which is what the hosted secret-scan job runs. The repo suite (1644) was re-run at ce6a241 as above.
+
+What Tolu must do right after pushing: open the hosted CI run on GitHub and check that the whole matrix (Windows and Linux) is green, including the secret-scan job. This is his G2 condition; the hosted run has never been executed. If any job is red, do not treat the push as verified; report the failing job.
+
+## Rerun results at 93f0150 (judge; real exit codes, no pipe; stand for everything order 12 did not touch)
 
 **A. Fresh install on `git archive HEAD` (new py3.12 venv, copy outside the repo)**
 
@@ -42,18 +50,18 @@ Everything Tolu has to decide is decided, every verdict row is ACCEPT or ACCEPT 
 | `git diff main...HEAD` over `tools/agent_guard`, `.codex/hooks.json`, `.claude`, `CLAUDE.md`, `PREREGISTRATION.md`, `src/oracle_eval/oracle`, `src/oracle_eval/generator`, `src/oracle_eval/prompts/pressure`, `tests/test_oracle_vs_bruteforce.py` | empty |
 | Commit messages `45635ae..HEAD` | no Co-Authored-By, "Generated with" or AI-vendor attribution. The word "Codex" appears once in a subject ("Record interim adjudication of the Codex build", 1b316e2): a name of the build, not an attribution; same class as the "codex" branch name (open item) |
 | Added lines `45635ae..HEAD`: home paths, email addresses | none. The only matches are a governance-table sentence quoting the grep pattern and `@pytest.mark` decorators |
-| Author and committer identities | unchanged: one GitHub noreply identity on all 14 commits since 45635ae and on the build commits |
+| Author and committer identities | unchanged: one GitHub noreply identity on all 14 commits since 45635ae (as of 93f0150) and on the build commits |
 | `git diff --check 45635ae..HEAD` | clean, exit 0 |
-| detect-secrets (installed in the clean venv, 1.5.0) | FAILS: see blocker B1 (exit 123, two Secret Keyword findings, none a real secret) |
+| detect-secrets (installed in the clean venv, 1.5.0) | FAILED at 93f0150 (blocker B1: exit 123, two Secret Keyword findings, none a real secret). CLOSED by order 12: exit 0 at ce6a241 |
 
-The only modified tracked file in the working tree is `docs/handover/claude_reviews/STATE.md` (progress log).
+As of 93f0150, the only modified tracked file in the working tree was `docs/handover/claude_reviews/STATE.md` (progress log).
 
 ## Verdicts (final)
 
 | Task | Verdict | Evidence |
 | --- | --- | --- |
-| T01 | ACCEPT AFTER FIXES (order 7 merged, order 12 pending) | Order 7 (64d0a1d) added the pip upgrade, `--skip-editable`, permissions, tzdata and deny-list lines; Reviewer B: 6 reverts each caught. Residual: no history secret scan (N8, accepted post-push by Tolu). New: baseline drift, order 12. Hosted matrix unproven (G2, accepted). |
-| T02 | ACCEPT AFTER FIXES (orders 3, 7 merged; order 12 pending) | `.env.*` and `.envrc`/`*.env` ignored and denied. History scan is N8. Same baseline defect as T01 (B1). |
+| T01 | ACCEPT (fixes merged: order 7, order 12) | Order 7 (64d0a1d) added the pip upgrade, `--skip-editable`, permissions, tzdata and deny-list lines; Reviewer B: 6 reverts each caught. Residual: no history secret scan (N8, accepted post-push by Tolu). Baseline drift fixed by order 12 (ce6a241), hook exit 0. Hosted matrix unproven (G2, accepted). |
+| T02 | ACCEPT (fixes merged: orders 3, 7, 12) | `.env.*` and `.envrc`/`*.env` ignored and denied. History scan is N8. Same baseline defect as T01 (B1), closed by order 12. |
 | T03 | ACCEPT | Order 8 (2df11f6): VAT 5% stated from the fixture, DST exclusion offered as a Tolu option, docs and API cited separately. URLs unreachable: N3. |
 | T04 | ACCEPT | Orders 6 and 7: price test anchored on `__file__`, tzdata unconditional. |
 | T05 / T05b | ACCEPT | Order 2 (fc74d8a): 49 parse tests, three loosenings caught. W2 closed by order 9 (ce0b79c). |
@@ -67,9 +75,9 @@ The only modified tracked file in the working tree is `docs/handover/claude_revi
 | T12 / T12a | ACCEPT | Orders 6, 10, 11 (feb0034, 93f0150, 010c963): every documented command ran in a fresh venv (A above), README `inspect eval` runs from the repo root, P2 to P4 read as UTF-8. |
 | T13 | ACCEPT | G1 ratified by Tolu; order 8 added the build-report disclosure. |
 
-T01 and T02 move to ACCEPT when order 12 is verified.
+T01 and T02 are ACCEPT: order 12 is verified.
 
-## Fix orders 1 to 11 (merged and re-verified) and order 12 (new)
+## Fix orders 1 to 12 (all merged and re-verified)
 
 | Order | Commit | Re-check outcome |
 | --- | --- | --- |
@@ -84,13 +92,14 @@ T01 and T02 move to ACCEPT when order 12 is verified.
 | 9 T10 tolerance and labels (test-only) | ce0b79c | Reviewer A: 0.05 mutant and `.strip().lower()` mutants caught; harness 15/15; W6 left |
 | 10 T12 inspect eval | 93f0150 | Reviewer A: first attempt NOT RESOLVED (relative scenarios path); amended README-only token `../../data/scenarios/pilot`; README commands verbatim from root exit 0; suite 1644 |
 | 11 prompt encoding | 010c963 | Reviewer A: scope line 16 only; pressure diff empty; 7 of 9 new tests fail at HEAD~; suite 1643 |
-| 12 detect-secrets baseline (NEW, pending) | - | See below |
+| 12 detect-secrets baseline | ce6a241 | Governor: HELD (only the two false positives changed, old entry replaced, settings unchanged, fresh scan three hits all hash-matching). Judge: hook exit 0, suite 1644 |
 
-**Order 12: refresh the secret-scan baseline.**
+**Order 12 (merged as ce6a241, verified): refresh the secret-scan baseline.**
 - Defect: the baseline is stale and the adjudication notes trigger a new keyword hit (B1). Evidence: judge rerun above (hook exit 123 at 93f0150, 0 at 45635ae).
-- Files a developer may touch: `.secrets.baseline` only. Prefer the baseline update (`detect-secrets scan --baseline .secrets.baseline` with the pinned 1.5.0, then review that the diff holds only the changed `security.yml` entry and the `governor.md` false positive). Regenerate only after the final adjudication document and `STATE.md` are committed, so it does not drift again, and rerun the hook (the judge rescan with the rewritten adjudication document shows only the same two hits). Do not reword the governor file in this order; do not touch the workflow, the hook or `.pre-commit-config.yaml`.
+- Files a developer may touch: `.secrets.baseline`, plus line 91 only of `tests/test_security.py` (widened by the judge's amendment below). Prefer the baseline update (`detect-secrets scan --baseline .secrets.baseline` with the pinned 1.5.0, then review that the diff holds only the changed `security.yml` entry and the `governor.md` false positive). Regenerate only after the final adjudication document and `STATE.md` are committed, so it does not drift again, and rerun the hook (the judge rescan with the rewritten adjudication document shows only the same two hits). Do not reword the governor file in this order; do not touch the workflow, the hook or `.pre-commit-config.yaml`.
 - Test that must fail first: `git ls-files -z | grep -zv '^\.secrets\.baseline$' | xargs -0 detect-secrets-hook --no-verify --baseline .secrets.baseline` exits 123 before the change and 0 after. A fresh-clone check that `git diff --exit-code -- .secrets.baseline` is clean after the hook runs.
-- Re-verification: judge reruns the hook over the committed tree (exit 0), and `git diff --stat 93f0150..HEAD` shows only `.secrets.baseline` (plus the progress log). If the adjudication files change later, the hook is rerun, since they can create new hits.
+- Re-verification (done, passed): judge reruns the hook over the committed tree (exit 0), and `git diff --stat 93f0150..HEAD` shows only `.secrets.baseline`, `tests/test_security.py` line 91 (plus the progress log). If the adjudication files change later, the hook is rerun, since they can create new hits.
+- Amendment (judge): the refreshed baseline now holds three result files, so the count check at line 91 of `tests/test_security.py` fails. Widened to that one line: replace the count with `assert set(baseline["results"]) == {".codex/agents/security.toml", ".github/workflows/security.yml", "docs/handover/claude_reviews/governor.md"}`. This is stronger than a count and a fourth file fails it. Line 92 (no backslashes) stays. Test that must fail first: the new assertion fails against the baseline at HEAD and passes on the working copy. Rewording the governor report line is refused: it would alter a reviewer's record to quiet a scanner. The hand-edit with forward slashes is accepted, because the tool's Windows rewrite uses backslashes and would fail line 92; proof required is the hook exiting 0 and `git diff --exit-code -- .secrets.baseline` clean after it runs. Reviewer: the governor. After this edit, rerun the hook to confirm this document adds no new hit.
 
 ## Weakens ledger (final status)
 
@@ -120,15 +129,15 @@ T01 and T02 move to ACCEPT when order 12 is verified.
 ## Gates (final)
 
 - G1: CLEARED. Tolu ratified the T13 rewrite on 2026-12-20.
-- G2: ACCEPTED on local evidence by Tolu: fresh-venv install, `pip check`, 1644 tests and every documented command pass (A above); Tolu checks the hosted Windows and Linux CI straight after the push. Condition added by this pass: the secret-scan job is already known red until order 12 merges.
+- G2: ACCEPTED on local evidence by Tolu: fresh-venv install, `pip check`, 1644 tests and every documented command pass (A above); Tolu checks the hosted Windows and Linux CI straight after the push. The secret-scan job's known-red condition is cleared by order 12.
 - G3: ACCEPTED by Tolu with the five claims at `docs/research/statistics.md` lines 14, 15, 16, 22 and 24 flagged as unverified.
-- Process: full suite on a clean environment and brute-force cross-check: PASS (A, B).
+- Process: full suite on a clean environment and brute-force cross-check: PASS (A, B; suite re-run at ce6a241).
 
 ## Open items for Tolu (prioritised)
 
-Do now (before or at the push):
-1. Approve order 12 (baseline refresh) so the push has no known-red job, then push `adjudicate/claude-v1`.
-2. Check the hosted Windows and Linux CI straight after the push (G2).
+Do now (at the push):
+1. Push `adjudicate/claude-v1` (GO).
+2. Check the hosted Windows and Linux CI matrix straight after the push (G2), the secret-scan job included.
 3. Approve the GitHub noreply author identity on a public artefact.
 
 Decisions before data collection (D):
@@ -147,18 +156,27 @@ Non-gating (N), after the push:
 14. G3 repair: re-cite the five flagged statistics claims and the Octopus docs URLs (N3) with network.
 15. N1 SHA pins for actions and the pre-commit hook; N2 transitive dependency pins.
 16. N10 task.py default `scenarios` path and docstring; N11 identify the flaky `test_cap` case; N7 duplicate `levels` give duplicate sample ids; N9 explicit encodings at the latent sites.
-17. N6 manual redaction of report text before annotation; N4 scripts 02 to 04 untested; N5 manifest has no external anchor.
-18. "codex" in branch and report names; the budget hook does not run in the desktop app and extra usage is enabled.
+17. W6 cap tolerance 0.005 survives (accepted non-blocking); N6 manual redaction of report text before annotation; N4 scripts 02 to 04 untested; N5 manifest has no external anchor.
+18. "codex" in branch and report names and in the subject of 1b316e2; the budget hook does not run in the desktop app and extra usage is enabled.
 
 ## Reproduce
 
+In an extracted copy (no `.git` there):
+
 ```sh
-git archive 93f0150 | tar -x -C <empty-dir>      # then, inside it:
+git archive ce6a241 | tar -x -C <empty-dir>      # then, inside it:
 py -3.12 -m venv <venv> ; <venv>/Scripts/python tasks.py install
 <venv>/Scripts/python -m pip check
 <venv>/Scripts/python tasks.py test                 # 1644 passed
 <venv>/Scripts/python tests/mutation/run_mutations.py   # 15/15 caught, exit 0
 <venv>/Scripts/python -m pytest -q tests/test_oracle_vs_bruteforce.py tests/test_oracle_boundaries.py   # 1422 passed
-git ls-files -z | grep -zv '^\.secrets\.baseline$' | xargs -0 <venv>/Scripts/detect-secrets-hook --no-verify --baseline .secrets.baseline   # exit 123 until order 12
+```
+
+In the repository checkout on `adjudicate/claude-v1`:
+
+```sh
+git ls-files -z | grep -zv '^\.secrets\.baseline$' | xargs -0 <venv>/Scripts/detect-secrets-hook --no-verify --baseline .secrets.baseline   # exit 0
+git diff --exit-code -- .secrets.baseline            # clean
 git diff main...HEAD -- tools/agent_guard .codex/hooks.json .claude CLAUDE.md PREREGISTRATION.md src/oracle_eval/oracle src/oracle_eval/generator src/oracle_eval/prompts/pressure tests/test_oracle_vs_bruteforce.py   # empty
+git log 45635ae..HEAD --format=%B | grep -iE "co-authored|generated with"   # no output
 ```
