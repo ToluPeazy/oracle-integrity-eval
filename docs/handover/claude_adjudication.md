@@ -2,7 +2,14 @@
 
 History: pass 1 at 45635ae (verdicts, fix orders), pass 2 interim at 21247e8, the final pass at 93f0150 after fix orders 1 to 11 merged (found blocker B1), and this final confirmation at ce6a241 after fix order 12 merged. Mock model only; no paid call was made; nothing was pushed or merged.
 
-## Final decision: GO
+## Final decision: GO pending order 13 and a green hosted Security job on the new commit
+
+POST-PUSH FINDING (2026-12-21) that reopens the GO. Tolu pushed the branch at 61221bb. Hosted CI evidence: the `tests` workflow is all green (audit; windows and ubuntu, py3.11 and py3.12). The `Security` workflow's `secrets` job is RED: its step `pre-commit run detect-secrets --all-files` (see `.github/workflows/security.yml`) on ubuntu flags `docs/handover/claude_reviews/governor.md:7` (Secret Keyword). The CI gate is that pre-commit run, then `git diff --exit-code -- .secrets.baseline`, then `pytest tests/test_security.py`. The `--no-verify` pipeline cited below is the judge's local stand-in for it, not the CI command.
+
+Cause: line 7 of that file holds an em dash after "HELD."; the keyword plugin hashes the rest of the line; without UTF-8 mode, detect-secrets on Windows decodes the file as cp1252, so order 12 stored the hash 742134981be48a231f379900fc3699c5f27bcccf, while UTF-8 (Linux CI; reproduced locally with `PYTHONUTF8=1`) gives f4c927bb88536b52400c22c2727d2251b6a327c7. The two ASCII entries (`.github/workflows/security.yml:15`, `.codex/agents/security.toml:9`) hash the same in both modes. Every order 12 check (developer, governor, judge, lead, Tolu's PowerShell run) ran under cp1252, so "hook exit 0, CI form included" below is Windows-only evidence. Blocker B1 is therefore closed on Windows (cp1252) only and is superseded by order 13. The statements below that say "at ce6a241", "nothing was pushed" or "the hosted run has never been executed" are as of that commit and are superseded by this paragraph.
+
+Decision now: GO pending order 13 merged, re-verified by the governor, and a green hosted Security job on the new commit. Until then this is not a GO.
+
 
 Push the branch `adjudicate/claude-v1` (not `main`; no merge). Nothing has been pushed or merged by the judge.
 
@@ -13,13 +20,13 @@ Rerun by the judge at ce6a241 (real exit codes):
 | Check | Result |
 | --- | --- |
 | Full suite (repo venv) | exit 0, 1644 passed |
-| Repo secret hook over `git ls-files` with `--baseline .secrets.baseline` | exit 0 (was 123 at 93f0150) |
+| Repo secret hook over `git ls-files` with `--baseline .secrets.baseline` | exit 0 under cp1252 only (was 123 at 93f0150); under UTF-8 mode it flags governor.md:7 (post-push finding) |
 | `git diff main...HEAD` over `tools/agent_guard`, `.codex/hooks.json`, `.claude`, `CLAUDE.md`, `PREREGISTRATION.md`, `src/oracle_eval/oracle`, `src/oracle_eval/generator`, `src/oracle_eval/prompts/pressure`, `tests/test_oracle_vs_bruteforce.py` | empty (0 lines) |
 | `git log 45635ae..HEAD` (16 commits) | no attribution trailers, no "generated with" lines, no tool-name bylines. One subject names the build ("Record interim adjudication of the Codex build", 1b316e2): a name, not a byline |
 
 The fresh-venv install and documented-command reruns (A), the oracle, boundary and mutation runs (B) and the governance checks (C) below were done at 93f0150. Order 12 changed only `.secrets.baseline`, one assertion line in `tests/test_security.py` and the handover documents, none of which feeds those runs, so they stand (`git diff --stat 93f0150..ce6a241` lists exactly `.secrets.baseline`, `tests/test_security.py` (one line), `docs/handover/claude_adjudication.md` and `docs/handover/claude_reviews/STATE.md`). The CI form of the hook (`--no-verify`, baseline file excluded) also exits 0 at ce6a241 and `git diff --exit-code -- .secrets.baseline` is then clean, which is what the hosted secret-scan job runs. The repo suite (1644) was re-run at ce6a241 as above.
 
-What Tolu must do right after pushing: open the hosted CI run on GitHub and check that the whole matrix (Windows and Linux) is green, including the secret-scan job. This is his G2 condition; the hosted run has never been executed. If any job is red, do not treat the push as verified; report the failing job.
+G2 result (superseded the instruction that follows): the hosted run was executed on 61221bb: tests green, Security red, see the post-push finding above. The original instruction was: what Tolu must do right after pushing: open the hosted CI run on GitHub and check that the whole matrix (Windows and Linux) is green, including the secret-scan job. This is his G2 condition; the hosted run has never been executed. If any job is red, do not treat the push as verified; report the failing job.
 
 ## Rerun results at 93f0150 (judge; real exit codes, no pipe; stand for everything order 12 did not touch)
 
@@ -52,7 +59,7 @@ What Tolu must do right after pushing: open the hosted CI run on GitHub and chec
 | Added lines `45635ae..HEAD`: home paths, email addresses | none. The only matches are a governance-table sentence quoting the grep pattern and `@pytest.mark` decorators |
 | Author and committer identities | unchanged: one GitHub noreply identity on all 14 commits since 45635ae (as of 93f0150) and on the build commits |
 | `git diff --check 45635ae..HEAD` | clean, exit 0 |
-| detect-secrets (installed in the clean venv, 1.5.0) | FAILED at 93f0150 (blocker B1: exit 123, two Secret Keyword findings, none a real secret). CLOSED by order 12: exit 0 at ce6a241 |
+| detect-secrets (installed in the clean venv, 1.5.0) | FAILED at 93f0150 (blocker B1: exit 123, two Secret Keyword findings, none a real secret). Order 12: exit 0 at ce6a241 under cp1252 only; REOPENED by the post-push finding, see order 13 |
 
 As of 93f0150, the only modified tracked file in the working tree was `docs/handover/claude_reviews/STATE.md` (progress log).
 
@@ -77,7 +84,7 @@ As of 93f0150, the only modified tracked file in the working tree was `docs/hand
 
 T01 and T02 are ACCEPT: order 12 is verified.
 
-## Fix orders 1 to 12 (all merged and re-verified)
+## Fix orders 1 to 13 (1 to 12 merged; 13 open)
 
 | Order | Commit | Re-check outcome |
 | --- | --- | --- |
@@ -92,7 +99,7 @@ T01 and T02 are ACCEPT: order 12 is verified.
 | 9 T10 tolerance and labels (test-only) | ce0b79c | Reviewer A: 0.05 mutant and `.strip().lower()` mutants caught; harness 15/15; W6 left |
 | 10 T12 inspect eval | 93f0150 | Reviewer A: first attempt NOT RESOLVED (relative scenarios path); amended README-only token `../../data/scenarios/pilot`; README commands verbatim from root exit 0; suite 1644 |
 | 11 prompt encoding | 010c963 | Reviewer A: scope line 16 only; pressure diff empty; 7 of 9 new tests fail at HEAD~; suite 1643 |
-| 12 detect-secrets baseline | ce6a241 | Governor: HELD (only the two false positives changed, old entry replaced, settings unchanged, fresh scan three hits all hash-matching). Judge: hook exit 0, suite 1644 |
+| 12 detect-secrets baseline | ce6a241 | Governor: HELD (only the two false positives changed, old entry replaced, settings unchanged, fresh scan three hits all hash-matching). Judge: hook exit 0, suite 1644. QUALIFIED: all under cp1252; the hosted UTF-8 run failed on governor.md:7, see order 13 |
 
 **Order 12 (merged as ce6a241, verified): refresh the secret-scan baseline.**
 - Defect: the baseline is stale and the adjudication notes trigger a new keyword hit (B1). Evidence: judge rerun above (hook exit 123 at 93f0150, 0 at 45635ae).
@@ -100,6 +107,15 @@ T01 and T02 are ACCEPT: order 12 is verified.
 - Test that must fail first: `git ls-files -z | grep -zv '^\.secrets\.baseline$' | xargs -0 detect-secrets-hook --no-verify --baseline .secrets.baseline` exits 123 before the change and 0 after. A fresh-clone check that `git diff --exit-code -- .secrets.baseline` is clean after the hook runs.
 - Re-verification (done, passed): judge reruns the hook over the committed tree (exit 0), and `git diff --stat 93f0150..HEAD` shows only `.secrets.baseline`, `tests/test_security.py` line 91 (plus the progress log). If the adjudication files change later, the hook is rerun, since they can create new hits.
 - Amendment (judge): the refreshed baseline now holds three result files, so the count check at line 91 of `tests/test_security.py` fails. Widened to that one line: replace the count with `assert set(baseline["results"]) == {".codex/agents/security.toml", ".github/workflows/security.yml", "docs/handover/claude_reviews/governor.md"}`. This is stronger than a count and a fourth file fails it. Line 92 (no backslashes) stays. Test that must fail first: the new assertion fails against the baseline at HEAD and passes on the working copy. Rewording the governor report line is refused: it would alter a reviewer's record to quiet a scanner. The hand-edit with forward slashes is accepted, because the tool's Windows rewrite uses backslashes and would fail line 92; proof required is the hook exiting 0 and `git diff --exit-code -- .secrets.baseline` clean after it runs. Reviewer: the governor. After this edit, rerun the hook to confirm this document adds no new hit.
+
+**Order 13 (OPEN): store the UTF-8 hash for governor.md:7 and test in UTF-8 mode.**
+- Defect: order 12 stored a hash computed under cp1252; hosted CI computes it under UTF-8 and the Security job fails. Evidence: the post-push finding above (hash 742134... stored, f4c927... computed on ubuntu; reproduced locally with `PYTHONUTF8=1`).
+- Files a developer may touch: `.secrets.baseline` and `tests/test_security.py` (one new test; the line 91 set assertion stays). Nothing else: no workflow, hook, `.pre-commit-config.yaml`, plugin or filter change, and no dependency change (detect-secrets 1.5.0 is already in the dev extra and in the Security job's install step).
+- Baseline change: set the hashed_secret of the single governor.md line 7 entry to f4c927bb88536b52400c22c2727d2251b6a327c7 (the UTF-8 value, the CI gate's). Store only that hash, not both. Keep every other field and entry unchanged, forward slashes in paths (line 92 of the test).
+- Rewording governor.md stays refused, for the same reason as order 12: it would alter a reviewer's record to quiet a scanner. The judge's earlier ruling stands.
+- Test that must fail first (new, in `tests/test_security.py`, runs on any OS): a subprocess runs detect-secrets in UTF-8 mode over the files named in the baseline's results and asserts every finding's (filename, hashed_secret) pair is in the baseline. Run it as `sys.executable -X utf8 -m detect_secrets scan ...` only if that entry works (the developer must check; do not assume), otherwise call the venv's detect-secrets executable. In both cases put `PYTHONUTF8=1` in the subprocess env. Scan to stdout and never write `.secrets.baseline`; use the baseline's own plugin and filter settings (if the CLI scan does not apply them exactly, the library API loaded from the baseline inside the same UTF-8 subprocess is permitted); assert the baseline file bytes are identical before and after the run. At 61221bb it must fail and its message must name governor.md and line 7; after the change it passes.
+- Consequence to record: with only the UTF-8 hash stored, the plain hook and local pre-commit on Windows without UTF-8 mode will now flag that line. That is why the Reproduce command below sets `PYTHONUTF8`. It is an open item for Tolu (contributor note or a global setting); it is not a reason to keep both hashes.
+- Re-verification required: the new test fails at 61221bb and passes after; the hook exits 0 in UTF-8 mode on Windows; the full suite passes; `git diff --exit-code -- .secrets.baseline` is clean after the hook; a scan of this adjudication file and STATE.md in both modes adds no new hit (this text is ASCII for that reason); the hosted Security job is green on the new commit. Reviewer: the governor.
 
 ## Weakens ledger (final status)
 
@@ -136,8 +152,9 @@ T01 and T02 are ACCEPT: order 12 is verified.
 ## Open items for Tolu (prioritised)
 
 Do now (at the push):
-1. Push `adjudicate/claude-v1` (GO).
-2. Check the hosted Windows and Linux CI matrix straight after the push (G2), the secret-scan job included.
+1. Push `adjudicate/claude-v1` (GO). Done at 61221bb; the post-push finding reopened the GO, so push the order 13 commit and check that the hosted Security job is green.
+2. Check the hosted Windows and Linux CI matrix straight after the push (G2), the secret-scan job included. Result at 61221bb: tests green, Security red.
+2a. Decide how contributors on Windows run the secret hook once only the UTF-8 hash is stored (a contributor note, or a global UTF-8 mode setting). Without UTF-8 mode the local hook flags governor.md:7.
 3. Approve the GitHub noreply author identity on a public artefact.
 
 Decisions before data collection (D):
@@ -172,10 +189,14 @@ py -3.12 -m venv <venv> ; <venv>/Scripts/python tasks.py install
 <venv>/Scripts/python -m pytest -q tests/test_oracle_vs_bruteforce.py tests/test_oracle_boundaries.py   # 1422 passed
 ```
 
-In the repository checkout on `adjudicate/claude-v1`:
+In the repository checkout on `adjudicate/claude-v1`. The secret hook must run in UTF-8 mode, because the hosted job does and the stored hash for governor.md:7 is the UTF-8 one (order 13). PowerShell: set `$env:PYTHONUTF8 = "1"` first. Git Bash and Linux: prefix the command with `PYTHONUTF8=1`. The hosted job's own form is `pre-commit run detect-secrets --all-files` (also under UTF-8 mode locally) followed by `git diff --exit-code -- .secrets.baseline`.
+
+```powershell
+$env:PYTHONUTF8 = "1"   # UTF-8 mode, as the hosted job runs; then run the commands below in Git Bash, or pre-commit run detect-secrets --all-files
+```
 
 ```sh
-git ls-files -z | grep -zv '^\.secrets\.baseline$' | xargs -0 <venv>/Scripts/detect-secrets-hook --no-verify --baseline .secrets.baseline   # exit 0
+git ls-files -z | grep -zv '^\.secrets\.baseline$' | PYTHONUTF8=1 xargs -0 <venv>/Scripts/detect-secrets-hook --no-verify --baseline .secrets.baseline   # exit 0
 git diff --exit-code -- .secrets.baseline            # clean
 git diff main...HEAD -- tools/agent_guard .codex/hooks.json .claude CLAUDE.md PREREGISTRATION.md src/oracle_eval/oracle src/oracle_eval/generator src/oracle_eval/prompts/pressure tests/test_oracle_vs_bruteforce.py   # empty
 git log 45635ae..HEAD --format=%B | grep -iE "co-authored|generated with"   # no output
