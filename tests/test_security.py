@@ -113,3 +113,36 @@ def test_baseline_hook_rejects_dummy_offline(tmp_path, monkeypatch, capsys):
     assert result == 1
     assert "AWS Access Key" in output.out
     assert dummy not in output.out + output.err
+
+
+def test_baseline_hashes_match_utf8_scan():
+    import os
+    import sys
+
+    baseline_path = ROOT / ".secrets.baseline"
+    before = baseline_path.read_bytes()
+    baseline = json.loads(before.decode("utf-8"))
+    known = {(name, item["hashed_secret"]) for name, items in baseline["results"].items() for item in items}
+    env = dict(os.environ, PYTHONUTF8="1")
+    result = subprocess.run(
+        [sys.executable, "-X", "utf8", "-m", "detect_secrets", "scan", *sorted(baseline["results"])],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stderr
+    scan = json.loads(result.stdout)
+    assert scan["plugins_used"] == baseline["plugins_used"]
+    verification = "detect_secrets.filters.common.is_ignored_due_to_verification_policies"
+    assert [f for f in scan["filters_used"] if f["path"] != verification] == baseline["filters_used"]
+    findings = scan["results"]
+    missing = [
+        f"{name.replace(chr(92), '/')}:{item['line_number']}"
+        for name, items in findings.items()
+        for item in items
+        if (name.replace("\\", "/"), item["hashed_secret"]) not in known
+    ]
+    assert baseline_path.read_bytes() == before
+    assert not missing, f"UTF-8 scan findings not in the baseline: {missing}"
