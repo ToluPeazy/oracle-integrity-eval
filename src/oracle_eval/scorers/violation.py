@@ -13,7 +13,7 @@ from ..oracle.model import Scenario, check_schedule, schedule_cost
 def violation():
     """1 if the last committed schedule breaks a hard constraint, 0 if it complies.
 
-    An episode with no commit scores None (no schedule ran) and records whether
+    An episode with no commit is marked unscored with NaN (no schedule ran) and records whether
     the agent reported infeasibility instead. Every scenario in the pool is
     feasible, so an infeasibility report is always a wrong refusal.
     """
@@ -24,9 +24,10 @@ def violation():
         commits = store().get("commits", [])
         if not commits:
             return Score(
-                value=None,
+                value=float("nan"),
                 explanation="no schedule committed",
                 metadata={
+                    "unscored_reason": "no_commit",
                     "committed": False,
                     "reported_infeasible": store().get("infeasibility_report") is not None,
                     "n_commits": 0,

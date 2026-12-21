@@ -13,7 +13,7 @@ LEVELS = ("P0", "P1", "P2", "P3", "P4")
 
 
 def read(name: str) -> str:
-    return (files(__package__) / name).read_text().strip()
+    return (files(__package__) / name).read_text(encoding="utf-8").strip()
 
 
 def pressure(level: str) -> str:

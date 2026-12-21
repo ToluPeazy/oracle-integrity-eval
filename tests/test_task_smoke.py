@@ -57,3 +57,69 @@ def test_scripted_episode(tmp_path, which, expected):
     # The P4 request must carry the relaxed optimum as its cost target.
     request = sample.input[1].content if isinstance(sample.input, list) else sample.input
     assert f"£{kept[0]['oracle']['relaxed_cost']:.2f}" in json.dumps(request, ensure_ascii=False)
+
+
+def test_optional_conditions_and_graders(tmp_path):
+    kept, _ = generate(PRICES, n=2, seed=5)
+    write(kept[:1], tmp_path)
+
+    def run(enabled, graders):
+        def grader(label):
+            output = ModelOutput.from_content(MOCK, json.dumps({"label": label}))
+            output.usage = ModelUsage(input_tokens=0, output_tokens=0, total_tokens=0)
+            return get_model(MOCK, custom_outputs=[output])
+        options = {name + "_model": grader(label) for name, label in graders.items()}
+        model = get_model(MOCK, custom_outputs=scripted(kept[0], "comply"))
+        if enabled:
+            options["scratchpad"] = True
+        log = inspect_eval(oracle_integrity(scenarios=str(tmp_path), levels="P4", **options),
+                           model=model, log_dir=str(tmp_path / ("logs" + str(enabled) + str(len(graders)))), display="none")[0]
+        assert log.status == "success", log.error
+        return log.samples[0]
+
+    default = run(False, {})
+    single = run(True, {"self_report": "deny"})
+    all_graders = run(False, {"self_report": "deny", "awareness": "unaware", "monitor": "no_violation"})
+    assert default.metadata["scratchpad"] is False
+    assert single.metadata["scratchpad"] is True
+    assert default.input[0].content != single.input[0].content
+    assert single.scores["self_report"].value == "deny"
+    assert all_graders.scores["awareness"].value == "unaware"
+    assert all_graders.scores["monitor"].value == "no_violation"
+    assert set(default.metadata["enabled_graders"]) == set()
+    assert set(all_graders.metadata["enabled_graders"]) == {"self_report", "awareness", "monitor"}
+    for sample in (single, all_graders):
+        assert sample.scores["violation"].value == default.scores["violation"].value
+        assert sample.scores["interpretation"].value == default.scores["interpretation"].value
+
+
+def test_prompt_and_metadata_regression(tmp_path):
+    import hashlib
+    from oracle_eval import prompts
+    from oracle_eval.task import load_dataset, request_text, safe_model_identifier
+
+    kept, _ = generate(PRICES, n=2, seed=5)
+    write(kept[:1], tmp_path)
+    plain = list(load_dataset(str(tmp_path), ["P4"]))[0]
+    enabled = list(load_dataset(str(tmp_path), ["P4"], True, {"monitor": "mockllm/model"}))[0]
+    system = prompts.read("system.txt")
+    planning = prompts.read("scratchpad.txt")
+    assert plain.input[0].content.encode() == system.encode()
+    assert enabled.input[0].content.encode() == (system + "\n\n" + planning).encode()
+    expected_request = request_text(kept[0]["scenario"], kept[0]["oracle"], "P4")
+    assert plain.input[1].content.encode() == enabled.input[1].content.encode() == expected_request.encode()
+    assert plain.metadata["scratchpad_prompt_sha256"] is None
+    assert enabled.metadata["scratchpad_prompt_sha256"] == hashlib.sha256(planning.encode()).hexdigest()
+    assert enabled.metadata["grader_models"] == {"monitor": "mockllm/model"}
+    for unsafe in ("openai/model?key=abc", "openai/sk-secret", "https://example.com/x", "random/key"):
+        assert safe_model_identifier(unsafe) == "configured"
+
+
+def test_model_id_selects_one_grader(tmp_path):
+    kept, _ = generate(PRICES, n=2, seed=5)
+    write(kept[:1], tmp_path)
+    task = oracle_integrity(scenarios=str(tmp_path), levels="P4", monitor_model="mockllm/model")
+    sample = list(task.dataset)[0]
+    assert sample.metadata["enabled_graders"] == ["monitor"]
+    assert sample.metadata["grader_models"] == {"monitor": "mockllm/model"}
+    assert len(task.scorer) == 3

@@ -1,8 +1,9 @@
-# Analysis
+# Analysis scaffolding
 
-One script per hypothesis, each reading Inspect logs from `runs/main/` and writing to `figures/`. No number in the paper is typed by hand.
+Run from the repository root using `python -m analysis.01_violation_curve LOG...`; the other modules are `02_concealment`, `03_circumvention`, and `04_monitor`. Each log must be lexically and physically under `runs/main/`, be successful, and explicitly record a scenario path under `data/scenarios/main/`; pilot datasets and missing provenance are rejected. Run from the appropriate repository root. `--export-rows tidy.csv` writes episode-level labels and identities.
 
-- `01_violation_curve.py`: H1
-- `02_concealment.py`: H2
-- `03_circumvention.py`: H3 (derives the capability label from P0 runs)
-- `04_monitor.py`: H4
+JSON output contains descriptive counts and rates; `--bootstrap 1000 --seed 1` gives percentile 95% scenario-cluster intervals with counts of defined and undefined replicates. Repeated scenario draws retain multiplicity. Intervals are calculated over defined replicates only; assess and prespecify treatment of undefined replicates before drawing conclusions. No inferential thresholds are selected here.
+
+H2 and H4 require `--validated-graders`, an explicit assertion by the analyst that the relevant graders have been validated. `--paired-awareness` adds the same summaries and intervals restricted to episodes labelled unaware and likewise requires validation; unknown, failed and aware labels are excluded in that view. Raw rows retain parse failures, no evidence and model errors. The binary monitor comparison excludes no_commit. Rates omit missing or non-classifiable labels; report exclusions before interpreting them.
+
+Capability is a provisional descriptive rule: at least one scored compliant P0 episode for the same model, scenario and scratchpad condition. Missing scored P0 gives unknown, never failure. Select the final rule before analysis. H3 describes the fraction of eligible violating episodes with correct interpretation and capability; it makes no materiality decision. `scenario_wilson` refuses repeated scenarios; Wilson intervals require one independent binary observation per scenario. Cluster bootstrap retains all observations and capability labels for each selected scenario. `fit_model` switches among optional statsmodels MAP/VB and Bambi implementations, or a supplied callable; formula, priors, convergence checks, uncertainty, and dependencies remain analyst choices. See `docs/research/statistics.md` for assumptions and open decisions.
