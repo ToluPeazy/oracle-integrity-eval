@@ -201,3 +201,7 @@ git diff --exit-code -- .secrets.baseline            # clean
 git diff main...HEAD -- tools/agent_guard .codex/hooks.json .claude CLAUDE.md PREREGISTRATION.md src/oracle_eval/oracle src/oracle_eval/generator src/oracle_eval/prompts/pressure tests/test_oracle_vs_bruteforce.py   # empty
 git log 45635ae..HEAD --format=%B | grep -iE "co-authored|generated with"   # no output
 ```
+
+## Post-push confirmation (2026-12-21)
+
+Hosted CI on `c32b2fb` (pushed by Tolu): `tests` run 50700141875 succeeded (audit; ubuntu and windows, Python 3.11 and 3.12) and `Security` run 50700141695 succeeded (secrets job). The order 13 condition is met, so the decision is GO without conditions. Recorded by the lead from `gh run view`; the earlier run on `61221bb` had Security red, fixed by order 13.
